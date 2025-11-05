@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Safe Virus Simulation</title>
+<style>
+    body { 
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        text-align: center; 
+        background: #f0f4f8; 
+        margin: 0; padding: 0;
+    }
+    h1 { 
+        color: #2c3e50; 
+        margin-top: 30px; 
+        font-size: 28px; 
+    }
+    .input-box {
+        margin: 20px auto;
+        padding: 25px;
+        background: #fff;
+        border-radius: 12px;
+        width: 320px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    label { 
+        display: block; 
+        margin: 10px 0 6px; 
+        font-weight: 500;
+        color: #34495e;
+    }
+    input[type="number"] {
+        width: 100px; 
+        padding: 6px; 
+        text-align: center; 
+        border-radius: 6px; 
+        border: 1px solid #ccc;
+    }
+    button {
+        padding: 10px 18px; 
+        margin: 12px 6px 0; 
+        border: none; 
+        border-radius: 6px; 
+        cursor: pointer; 
+        font-weight: bold; 
+        color: #fff;
+        transition: 0.3s;
+    }
+    button#runBtn { background: #3498db; }
+    button#runBtn:hover { background: #2980b9; }
+    button#summaryBtn { background: #2ecc71; }
+    button#summaryBtn:hover { background: #27ae60; }
+
+    .tick-container {
+        display: flex; 
+        flex-wrap: wrap; 
+        justify-content: center; 
+        margin: 25px 0; 
+        gap: 15px;
+    }
+    .tick-box {
+        background: #fff; 
+        padding: 12px 14px; 
+        border-radius: 10px; 
+        width: 180px; 
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        text-align: left;
+    }
+    .tick-box h3 {
+        font-size: 16px;
+        margin-bottom: 8px;
+        color: #2c3e50;
+    }
+    .host-status {
+        margin: 4px 0; 
+        font-size: 14px; 
+        padding: 3px 6px; 
+        border-radius: 4px;
+        color: #fff;
+        display: inline-block;
+        min-width: 80px;
+        text-align: center;
+    }
+    .infected { background: #e74c3c; }
+    .safe { background: #2ecc71; }
+    .summary {
+        margin-top: 35px; 
+        font-weight: bold; 
+        font-size: 18px; 
+        color: #34495e;
+    }
+</style>
+</head>
+<body>
+    <h1>🦠 Safe Virus Simulation</h1>
+
+    <div class="input-box">
+        <label>Number of Hosts</label>
+        <input type="number" id="num_hosts" value="8" min="2">
+
+        <label>Average Connections</label>
+        <input type="number" id="avg_degree" value="2" min="1">
+
+        <label>Number of Ticks</label>
+        <input type="number" id="ticks" value="5" min="1">
+
+        <label>Initial Infected Hosts</label>
+        <input type="number" id="initial" value="1" min="1">
+
+        <button id="runBtn" onclick="runSim()">Run Simulation</button>
+        <button id="summaryBtn" onclick="showSummary()">Show Final Results</button>
+    </div>
+
+    <div id="results" class="tick-container"></div>
+    <div id="summary" class="summary"></div>
+
+<script>
+let finalSummary = null;
+
+function runSim(){
+    document.getElementById('results').innerHTML = '';
+    document.getElementById('summary').innerText = '';
+
+    fetch('/run',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+            num_hosts: document.getElementById('num_hosts').value,
+            avg_degree: document.getElementById('avg_degree').value,
+            ticks: document.getElementById('ticks').value,
+            initial: document.getElementById('initial').value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        finalSummary = data.summary;
+        data.ticks.forEach(t => {
+            const box = document.createElement('div');
+            box.className = 'tick-box';
+            box.innerHTML = `<h3>Tick ${t.tick}</h3>` +
+                t.status.map(s => {
+                    const cls = s.state==='Infected' ? 'infected' : 'safe';
+                    return `<div class="host-status ${cls}">${s.id}: ${s.state}</div>`;
+                }).join('');
+            document.getElementById('results').appendChild(box);
+        });
+    });
+}
+
+function showSummary(){
+    if(finalSummary){
+        const s = finalSummary;
+        document.getElementById('summary').innerText =
+            `Final Results → Infected: ${s.infected}, Safe: ${s.safe} of ${s.total} hosts.`;
+    }
+}
+</script>
+</body>
+</html>

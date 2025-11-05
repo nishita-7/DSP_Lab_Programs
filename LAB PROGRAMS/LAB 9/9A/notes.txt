@@ -1,0 +1,2 @@
+John Doe lives at 123 Maple Street. 
+You can contact him at john.doe@gmail.com or +1-555-222-3333.
